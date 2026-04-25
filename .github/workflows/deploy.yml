@@ -1,0 +1,84 @@
+name: Deploy to Server
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # Allow manual trigger
+
+env:
+  DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+  DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+  DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup SSH
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        ssh-keyscan -H ${{ secrets.DEPLOY_HOST }} >> ~/.ssh/known_hosts
+
+    - name: Deploy via SSH
+      run: |
+        ssh ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} << 'EOF'
+          set -e
+
+          echo "📦 Starting deployment..."
+
+          # Navigate to deployment directory
+          cd ${{ secrets.DEPLOY_PATH }}
+
+          # Pull latest code
+          echo "🔄 Pulling latest code from main branch..."
+          git fetch origin main
+          git checkout origin/main
+
+          # Update dependencies
+          echo "📚 Installing Python dependencies..."
+          source .venv/bin/activate || (python3 -m venv .venv && source .venv/bin/activate)
+          pip install --upgrade pip
+          pip install -r requiremenets.txt
+
+          # Load environment variables
+          if [ -f .env ]; then
+            echo "✅ Loading environment variables from .env"
+            export $(cat .env | grep -v '#' | xargs)
+          else
+            echo "⚠️  .env file not found. Using defaults from .env.example"
+          fi
+
+          # Restart services using Docker Compose
+          echo "🐳 Restarting Docker services..."
+          docker compose pull
+          docker compose up -d
+
+          # Wait for services to be healthy
+          echo "⏳ Waiting for services to be healthy..."
+          sleep 15
+
+          # Run verification
+          echo "🔍 Running verification checks..."
+          python app/verify.py
+
+          echo "✅ Deployment completed successfully!"
+        EOF
+
+    - name: Cleanup SSH
+      if: always()
+      run: |
+        rm -f ~/.ssh/id_rsa
+
+    - name: Notify Slack (optional)
+      if: always()
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        text: 'Deployment to server ${{ secrets.DEPLOY_HOST }} - ${{ job.status }}'
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      continue-on-error: true

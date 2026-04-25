@@ -1,0 +1,19 @@
+# Kafka client
+confluent-kafka==2.8.0
+
+# MinIO S3-compatible client
+minio==7.2.15
+
+# Parquet + columnar storage
+pyarrow==19.0.1
+
+# Data manipulation
+pandas==2.2.3
+
+# PySpark — match container version
+pyspark==4.0.0
+
+# Environment variable management
+python-dotenv==1.1.0
+
+click==8.1.8

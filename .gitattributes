@@ -1,0 +1,35 @@
+# Git Attributes
+# Normalize line endings for all text files across different OSes
+
+# Auto detect text files and normalize line endings
+* text=auto
+
+# Shell scripts
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Python files
+*.py text eol=lf
+
+# Docker
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+.dockerignore text eol=lf
+
+# Markdown
+*.md text eol=lf
+
+# Config files
+.editorconfig text eol=lf
+.env.example text eol=lf
+.gitignore text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+
+# Binary files
+*.parquet binary
+*.csv binary diff=exif
+
+# LFS (if needed)
+# *.parquet filter=lfs diff=lfs merge=lfs -text
